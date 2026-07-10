@@ -1,0 +1,162 @@
+// NetNode data model. Provider is sqlite for local dev (no Postgres on this
+// machine); switch to "postgresql" + a DATABASE_URL and re-run migrations for
+// production — no model changes needed.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  avatarUrl     String?
+  inviteCode    String   @unique @default(cuid())
+  pointsBalance Int      @default(0) // cached; ledger (PointTransaction) is source of truth
+  createdAt     DateTime @default(now())
+
+  // Reward tree
+  parentRel   ParentRelationship?  @relation("child")
+  childRels   ParentRelationship[] @relation("parent")
+
+  connectionsA  Connection[] @relation("userA")
+  connectionsB  Connection[] @relation("userB")
+  transactions  PointTransaction[] @relation("earner")
+  triggeredTx   PointTransaction[] @relation("source")
+  redemptions   Redemption[]
+  posts         Post[]
+
+  switchAsChild     SwitchRequest[] @relation("switchChild")
+  switchAsOldParent SwitchRequest[] @relation("switchOldParent")
+  switchAsNewParent SwitchRequest[] @relation("switchNewParent")
+}
+
+model Connection {
+  id        String   @id @default(cuid())
+  userAId   String // requester
+  userBId   String // recipient
+  status    String   @default("pending") // pending | accepted | blocked
+  createdAt DateTime @default(now())
+
+  userA User @relation("userA", fields: [userAId], references: [id])
+  userB User @relation("userB", fields: [userBId], references: [id])
+
+  @@unique([userAId, userBId])
+  @@index([userBId])
+}
+
+model ParentRelationship {
+  id            String   @id @default(cuid())
+  childId       String   @unique
+  parentId      String? // null = root (organic signup)
+  establishedAt DateTime @default(now())
+
+  child  User  @relation("child", fields: [childId], references: [id])
+  parent User? @relation("parent", fields: [parentId], references: [id])
+
+  @@index([parentId])
+}
+
+model ParentHistory {
+  id          String   @id @default(cuid())
+  childId     String
+  oldParentId String?
+  newParentId String?
+  eventType   String // initiated | released | accepted | rejected | expired | committed
+  actorId     String
+  createdAt   DateTime @default(now())
+
+  @@index([childId])
+}
+
+model SwitchRequest {
+  id              String    @id @default(cuid())
+  childId         String
+  currentParentId String? // null when child is currently a root
+  newParentId     String
+  status          String    @default("pending_release") // pending_release | pending_accept | committed | rejected | expired
+  releasedAt      DateTime?
+  acceptedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  resolvedAt      DateTime?
+
+  child         User  @relation("switchChild", fields: [childId], references: [id])
+  currentParent User? @relation("switchOldParent", fields: [currentParentId], references: [id])
+  newParent     User  @relation("switchNewParent", fields: [newParentId], references: [id])
+
+  @@index([childId])
+  @@index([currentParentId])
+  @@index([newParentId])
+}
+
+model PointAction {
+  id         String  @id @default(cuid())
+  actionKey  String  @unique // e.g. content_created, engagement_threshold, invite_signup, streak
+  label      String
+  pointValue Int
+  active     Boolean @default(true)
+
+  transactions PointTransaction[]
+}
+
+model PointTransaction {
+  id              String   @id @default(cuid())
+  userId          String // who earned (or spent, negative) the points
+  actionId        String?
+  pointsEarned    Int // negative for redemptions
+  sourceUserId    String? // who triggered it (self for direct earns)
+  depthFromSource Int      @default(0) // 0 = direct earn, 1 = child's action, ...
+  relatedTxId     String? // links propagated credits to the originating direct earn
+  createdAt       DateTime @default(now())
+
+  user   User         @relation("earner", fields: [userId], references: [id])
+  action PointAction? @relation(fields: [actionId], references: [id])
+  source User?        @relation("source", fields: [sourceUserId], references: [id])
+
+  @@index([userId])
+  @@index([relatedTxId])
+}
+
+model StoreItem {
+  id          String  @id @default(cuid())
+  name        String
+  description String
+  pointCost   Int
+  itemType    String // sticker | shoutout | feature | content
+  stock       Int? // null = unlimited
+  active      Boolean @default(true)
+
+  redemptions Redemption[]
+}
+
+model Redemption {
+  id          String   @id @default(cuid())
+  userId      String
+  storeItemId String
+  pointsSpent Int
+  status      String   @default("fulfilled")
+  createdAt   DateTime @default(now())
+
+  user User      @relation(fields: [userId], references: [id])
+  item StoreItem @relation(fields: [storeItemId], references: [id])
+
+  @@index([userId])
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  authorId  String
+  body      String
+  likes     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([authorId])
+}
