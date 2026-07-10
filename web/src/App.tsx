@@ -1,122 +1,97 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { BrowserRouter, NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider, useAuth } from "./auth";
+import { AuthScreen } from "./screens/AuthScreen";
+import { FeedScreen } from "./screens/FeedScreen";
+import { NetworkScreen } from "./screens/NetworkScreen";
+import { TreeScreen } from "./screens/TreeScreen";
+import { SwitchesScreen } from "./screens/SwitchesScreen";
+import { StoreScreen } from "./screens/StoreScreen";
+import { LedgerScreen } from "./screens/LedgerScreen";
+import { ProfileScreen } from "./screens/ProfileScreen";
 
-function App() {
-  const [count, setCount] = useState(0)
+const NAV = [
+  { to: "/", label: "Feed", icon: "🏠" },
+  { to: "/network", label: "Network", icon: "🔗" },
+  { to: "/tree", label: "Tree", icon: "🌳" },
+  { to: "/store", label: "Store", icon: "🛍️" },
+  { to: "/profile", label: "Profile", icon: "👤" },
+];
+
+function Shell() {
+  const { me, loading } = useAuth();
+
+  if (loading) {
+    return <div className="flex min-h-dvh items-center justify-center text-slate-400">Loading…</div>;
+  }
+  if (!me) return <AuthScreen />;
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="mx-auto max-w-md">
+      <main className="px-4 pb-24 pt-6">
+        <Routes>
+          <Route path="/" element={<FeedScreen />} />
+          <Route path="/network" element={<NetworkScreen />} />
+          <Route path="/tree" element={<TreeScreen />} />
+          <Route path="/switches" element={<SwitchesScreen />} />
+          <Route path="/store" element={<StoreScreen />} />
+          <Route path="/ledger" element={<LedgerScreen />} />
+          <Route path="/profile" element={<ProfileScreen />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+
+      <nav className="fixed inset-x-0 bottom-0 border-t border-slate-800 bg-slate-900/95 backdrop-blur">
+        <div className="mx-auto flex max-w-md justify-around pb-[env(safe-area-inset-bottom)]">
+          {NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `flex flex-col items-center gap-0.5 px-3 py-2 text-[11px] ${
+                  isActive ? "text-emerald-400" : "text-slate-400"
+                }`
+              }
+            >
+              <span className="text-lg leading-none">{item.icon}</span>
+              {item.label}
+            </NavLink>
+          ))}
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+      </nav>
+
+      {/* Secondary screens reachable from profile/nav links */}
+      <div className="fixed right-3 top-3 flex gap-2">
+        <NavLink
+          to="/switches"
+          className={({ isActive }) =>
+            `rounded-full px-3 py-1.5 text-xs font-semibold ${
+              isActive ? "bg-emerald-500 text-slate-950" : "bg-slate-800 text-slate-300"
+            }`
+          }
         >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          ⇄ Switches
+        </NavLink>
+        <NavLink
+          to="/ledger"
+          className={({ isActive }) =>
+            `rounded-full px-3 py-1.5 text-xs font-semibold ${
+              isActive ? "bg-emerald-500 text-slate-950" : "bg-slate-800 text-slate-300"
+            }`
+          }
+        >
+          ✦ Ledger
+        </NavLink>
+      </div>
+    </div>
+  );
 }
 
-export default App
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Shell />
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
