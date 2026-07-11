@@ -34,6 +34,8 @@ model User {
   triggeredTx  PointTransaction[] @relation("source")
   redemptions  Redemption[]
   posts        Post[]
+  likes        Like[]
+  comments     Comment[]
 
   switchAsChild     SwitchRequest[] @relation("switchChild")
   switchAsOldParent SwitchRequest[] @relation("switchOldParent")
@@ -103,6 +105,7 @@ model PointAction {
   actionKey  String  @unique // e.g. content_created, engagement_threshold, invite_signup, streak
   label      String
   pointValue Int
+  dailyLimit Int? // max direct earns per user per day; null = uncapped
   active     Boolean @default(true)
 
   transactions PointTransaction[]
@@ -153,13 +156,42 @@ model Redemption {
 }
 
 model Post {
-  id        String   @id @default(cuid()) @map("_id")
-  authorId  String
-  body      String
-  likes     Int      @default(0)
-  createdAt DateTime @default(now())
+  id            String    @id @default(cuid()) @map("_id")
+  authorId      String
+  body          String
+  likes         Int       @default(0) // cached count of Like rows
+  featuredUntil DateTime? // set by a shout-out redemption
+  createdAt     DateTime  @default(now())
 
-  author User @relation(fields: [authorId], references: [id])
+  author   User      @relation(fields: [authorId], references: [id])
+  likeRows Like[]
+  comments Comment[]
 
   @@index([authorId])
+}
+
+model Like {
+  id        String   @id @default(cuid()) @map("_id")
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([postId, userId])
+  @@index([userId])
+}
+
+model Comment {
+  id        String   @id @default(cuid()) @map("_id")
+  postId    String
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  post   Post @relation(fields: [postId], references: [id])
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([postId])
 }

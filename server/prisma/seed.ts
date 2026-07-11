@@ -5,10 +5,10 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
 const ACTIONS = [
-  { actionKey: "content_created", label: "Created content", pointValue: 20 },
-  { actionKey: "engagement_threshold", label: "Engagement milestone", pointValue: 10 },
-  { actionKey: "invite_signup", label: "Invited a new member", pointValue: 40 },
-  { actionKey: "streak", label: "Daily check-in", pointValue: 5 },
+  { actionKey: "content_created", label: "Created content", pointValue: 20, dailyLimit: 5 },
+  { actionKey: "engagement_threshold", label: "Engagement milestone", pointValue: 10, dailyLimit: 10 },
+  { actionKey: "invite_signup", label: "Invited a new member", pointValue: 40, dailyLimit: null },
+  { actionKey: "streak", label: "Daily check-in", pointValue: 5, dailyLimit: 1 },
 ];
 
 const STORE_ITEMS = [
@@ -23,7 +23,7 @@ async function main() {
   for (const action of ACTIONS) {
     await prisma.pointAction.upsert({
       where: { actionKey: action.actionKey },
-      update: { label: action.label, pointValue: action.pointValue },
+      update: { label: action.label, pointValue: action.pointValue, dailyLimit: action.dailyLimit },
       create: action,
     });
   }

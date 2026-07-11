@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { prisma } from "../db.js";
 import { requireAuth, type AuthedRequest } from "../auth.js";
-import { awardPoints } from "../services/pointsService.js";
+import { checkin, getStreak } from "../services/streakService.js";
 
 export const pointsRouter = Router();
 pointsRouter.use(requireAuth);
@@ -27,19 +27,17 @@ pointsRouter.get("/ledger", async (req, res) => {
   res.json(txs);
 });
 
-/** Daily check-in streak action (spec §2.5). One award per calendar day. */
+/** Daily check-in with a growing consecutive-day streak bonus (spec §2.5). */
 pointsRouter.post("/checkin", async (req, res) => {
   const { userId } = req as AuthedRequest;
-  const action = await prisma.pointAction.findUnique({ where: { actionKey: "streak" } });
-  if (!action) return res.status(500).json({ error: "Streak action not configured" });
+  const result = await checkin(userId);
+  if (result.alreadyToday) {
+    return res.status(409).json({ error: "Already checked in today", streak: result.streak });
+  }
+  res.json(result);
+});
 
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-  const already = await prisma.pointTransaction.findFirst({
-    where: { userId, actionId: action.id, depthFromSource: 0, createdAt: { gte: startOfDay } },
-  });
-  if (already) return res.status(409).json({ error: "Already checked in today" });
-
-  const result = await awardPoints({ userId, actionKey: "streak" });
-  res.json(result.directTx);
+pointsRouter.get("/streak", async (req, res) => {
+  const { userId } = req as AuthedRequest;
+  res.json({ streak: await getStreak(userId) });
 });

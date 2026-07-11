@@ -3,27 +3,28 @@ import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
 import { MongoClient } from "mongodb";
 
-const TEST_DB_NAME = "canopy_test";
-const TEST_DB_URL = `mongodb://127.0.0.1:27017/${TEST_DB_NAME}?replicaSet=rs0&directConnection=true`;
-
 /**
- * Fresh PrismaClient on a dedicated, throwaway test database. canopy_test
- * belongs to the test suite alone (never the dev db "canopy"), so we reset
- * by dropping it and pushing the schema (unique indexes) onto the clean db.
+ * Fresh PrismaClient on a dedicated, throwaway test database (canopy_test_*
+ * namespaces belong to the test suite alone — never the dev db "canopy").
+ * Each test file passes its own suffix so parallel suites don't collide.
+ * Reset = drop + push schema (unique indexes) onto the clean db.
  * Requires the local replica set to be running (npm run db:start).
  */
-export async function createTestDb(): Promise<PrismaClient> {
+export async function createTestDb(suite: string): Promise<PrismaClient> {
+  const dbName = `canopy_test_${suite}`;
+  const url = `mongodb://127.0.0.1:27017/${dbName}?replicaSet=rs0&directConnection=true`;
+
   const raw = new MongoClient("mongodb://127.0.0.1:27017", { directConnection: true });
   await raw.connect();
-  await raw.db(TEST_DB_NAME).dropDatabase();
+  await raw.db(dbName).dropDatabase();
   await raw.close();
 
   execSync("npx prisma db push --skip-generate", {
     cwd: fileURLToPath(new URL("../..", import.meta.url)),
-    env: { ...process.env, DATABASE_URL: TEST_DB_URL },
+    env: { ...process.env, DATABASE_URL: url },
     stdio: "pipe",
   });
-  return new PrismaClient({ datasourceUrl: TEST_DB_URL });
+  return new PrismaClient({ datasourceUrl: url });
 }
 
 let userSeq = 0;

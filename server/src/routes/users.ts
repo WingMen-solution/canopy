@@ -27,6 +27,35 @@ usersRouter.get("/me", async (req, res) => {
   });
 });
 
+/** Edit own profile: display name + emoji avatar. */
+usersRouter.patch("/me", async (req, res) => {
+  const { userId } = req as AuthedRequest;
+  const data: { name?: string; avatarUrl?: string | null } = {};
+  if (typeof req.body.name === "string") {
+    const name = req.body.name.trim();
+    if (!name || name.length > 80) return res.status(400).json({ error: "Name must be 1-80 chars" });
+    data.name = name;
+  }
+  if (typeof req.body.avatarEmoji === "string") {
+    const emoji = req.body.avatarEmoji.trim();
+    if (emoji.length > 8) return res.status(400).json({ error: "Invalid avatar" });
+    data.avatarUrl = emoji ? `emoji:${emoji}` : null;
+  }
+  const user = await prisma.user.update({ where: { id: userId }, data });
+  res.json(publicUser(user));
+});
+
+/** Badge counts for the tab bar: things waiting on ME to act. */
+usersRouter.get("/me/badges", async (req, res) => {
+  const { userId } = req as AuthedRequest;
+  const [connections, releases, accepts] = await Promise.all([
+    prisma.connection.count({ where: { userBId: userId, status: "pending" } }),
+    prisma.switchRequest.count({ where: { currentParentId: userId, status: "pending_release" } }),
+    prisma.switchRequest.count({ where: { newParentId: userId, status: "pending_accept" } }),
+  ]);
+  res.json({ connections, switches: releases + accepts });
+});
+
 usersRouter.get("/search", async (req, res) => {
   const { userId } = req as AuthedRequest;
   const q = String(req.query.q ?? "").trim();

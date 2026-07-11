@@ -33,6 +33,8 @@ export async function getAncestorChain(tx: Tx, userId: string): Promise<string[]
 export async function awardPoints(params: {
   userId: string;
   actionKey: string;
+  /** Override the configured point value (e.g. streak bonus). */
+  pointsOverride?: number;
   client?: PrismaClient;
 }) {
   const client = params.client ?? prisma;
@@ -40,22 +42,38 @@ export async function awardPoints(params: {
     const action = await tx.pointAction.findUnique({ where: { actionKey: params.actionKey } });
     if (!action || !action.active) throw new Error(`Unknown or inactive action: ${params.actionKey}`);
 
+    // Daily cap (anti-farming): direct earns only, propagated credits don't count.
+    if (action.dailyLimit !== null) {
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+      const todayCount = await tx.pointTransaction.count({
+        where: {
+          userId: params.userId,
+          actionId: action.id,
+          depthFromSource: 0,
+          createdAt: { gte: startOfDay },
+        },
+      });
+      if (todayCount >= action.dailyLimit) return { directTx: null, credits: [], capped: true };
+    }
+
+    const points = params.pointsOverride ?? action.pointValue;
     const directTx = await tx.pointTransaction.create({
       data: {
         userId: params.userId,
         actionId: action.id,
-        pointsEarned: action.pointValue,
+        pointsEarned: points,
         sourceUserId: params.userId,
         depthFromSource: 0,
       },
     });
     await tx.user.update({
       where: { id: params.userId },
-      data: { pointsBalance: { increment: action.pointValue } },
+      data: { pointsBalance: { increment: points } },
     });
 
     const chain = await getAncestorChain(tx, params.userId);
-    const credits = computePropagation(action.pointValue, chain);
+    const credits = computePropagation(points, chain);
     for (const credit of credits) {
       await tx.pointTransaction.create({
         data: {
@@ -114,6 +132,20 @@ export async function redeemItem(params: {
         depthFromSource: 0,
       },
     });
+    // Shout-outs take effect immediately: feature the buyer's latest post for 24h.
+    if (item.itemType === "shoutout") {
+      const latest = await tx.post.findFirst({
+        where: { authorId: params.userId },
+        orderBy: { createdAt: "desc" },
+      });
+      if (latest) {
+        await tx.post.update({
+          where: { id: latest.id },
+          data: { featuredUntil: new Date(Date.now() + 24 * 60 * 60 * 1000) },
+        });
+      }
+    }
+
     return tx.redemption.create({
       data: { userId: params.userId, storeItemId: item.id, pointsSpent: item.pointCost },
     });
