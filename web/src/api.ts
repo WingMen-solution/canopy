@@ -60,6 +60,21 @@ export interface Post {
   likes: number;
   createdAt: string;
   author: UserLite;
+  likedByMe: boolean;
+  commentCount: number;
+  featured: boolean;
+}
+
+export interface Comment {
+  id: string;
+  body: string;
+  createdAt: string;
+  author: UserLite;
+}
+
+export interface Badges {
+  connections: number;
+  switches: number;
 }
 
 export interface SwitchReq {

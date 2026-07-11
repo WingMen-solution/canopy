@@ -148,7 +148,17 @@ export function NetworkScreen() {
       {view === "list" && (
         <>
           <h2 className="mb-2 text-sm font-semibold text-slate-300">Your connections ({accepted.length})</h2>
-          {accepted.length === 0 && <EmptyState>No connections yet — search for people above.</EmptyState>}
+          {accepted.length === 0 && (
+            <EmptyState
+              action={
+                <Button variant="ghost" onClick={() => document.querySelector<HTMLInputElement>("input")?.focus()}>
+                  Find people
+                </Button>
+              }
+            >
+              No connections yet.
+            </EmptyState>
+          )}
           <div className="space-y-2">
             {accepted.map((row) => (
               <Card key={row.id} className="flex items-center gap-3 py-3">

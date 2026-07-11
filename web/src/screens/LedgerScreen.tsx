@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type LedgerTx } from "../api";
 import { useAuth } from "../auth";
-import { Card, EmptyState, PointsBadge } from "../components";
+import { Card, EmptyState, PointsBadge, timeAgo } from "../components";
 
 const FILTERS = ["all", "earned", "spent"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -53,7 +53,7 @@ export function LedgerScreen() {
           <Card key={tx.id} className="flex items-center justify-between py-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm">{describe(tx)}</p>
-              <p className="text-xs text-slate-500">{new Date(tx.createdAt).toLocaleString()}</p>
+              <p className="text-xs text-slate-500">{timeAgo(tx.createdAt)}</p>
             </div>
             <p
               className={`ml-3 text-sm font-bold ${

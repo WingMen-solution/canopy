@@ -5,8 +5,10 @@ import { Button, ErrorMsg } from "../components";
 
 export function AuthScreen() {
   const { login } = useAuth();
-  const [mode, setMode] = useState<"login" | "signup">("login");
-  const [form, setForm] = useState({ name: "", email: "", password: "", inviteCode: "" });
+  // Invite links (/join?invite=CODE) land here logged-out: prefill + jump to signup
+  const inviteFromUrl = new URLSearchParams(window.location.search).get("invite") ?? "";
+  const [mode, setMode] = useState<"login" | "signup">(inviteFromUrl ? "signup" : "login");
+  const [form, setForm] = useState({ name: "", email: "", password: "", inviteCode: inviteFromUrl });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -67,12 +69,19 @@ export function AuthScreen() {
           minLength={mode === "signup" ? 8 : undefined}
         />
         {mode === "signup" && (
-          <input
-            className={input}
-            placeholder="Invite code (optional)"
-            value={form.inviteCode}
-            onChange={(e) => setForm({ ...form, inviteCode: e.target.value })}
-          />
+          <>
+            {inviteFromUrl && form.inviteCode === inviteFromUrl && (
+              <p className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-sm text-emerald-300">
+                🌳 You've been invited — you'll join your inviter's tree.
+              </p>
+            )}
+            <input
+              className={input}
+              placeholder="Invite code (optional)"
+              value={form.inviteCode}
+              onChange={(e) => setForm({ ...form, inviteCode: e.target.value })}
+            />
+          </>
         )}
         <ErrorMsg error={error} />
         <Button type="submit" className="w-full py-3" disabled={busy}>

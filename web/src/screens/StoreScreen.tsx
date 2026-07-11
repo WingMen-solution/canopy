@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type StoreItem } from "../api";
 import { useAuth } from "../auth";
-import { Button, Card, EmptyState, ErrorMsg, PointsBadge } from "../components";
+import { Button, Card, EmptyState, ErrorMsg, PointsBadge, timeAgo, useToast } from "../components";
 
 interface RedemptionRow {
   id: string;
@@ -23,6 +23,7 @@ export function StoreScreen() {
   const [redemptions, setRedemptions] = useState<RedemptionRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const toast = useToast();
 
   const load = () =>
     Promise.all([
@@ -38,6 +39,9 @@ export function StoreScreen() {
     setBusyId(item.id);
     try {
       await api("/store/redeem", { method: "POST", body: { itemId: item.id } });
+      toast(
+        item.itemType === "shoutout" ? "📣 Your latest post is featured for 24h!" : `${item.name} is yours!`,
+      );
       await Promise.all([load(), refresh()]);
     } catch (err) {
       setError((err as Error).message);
@@ -88,7 +92,7 @@ export function StoreScreen() {
               {TYPE_ICON[r.item.itemType] ?? "🎁"} {r.item.name}
             </p>
             <p className="text-xs text-slate-400">
-              −{r.pointsSpent} ✦ · {new Date(r.createdAt).toLocaleDateString()}
+              −{r.pointsSpent} ✦ · {timeAgo(r.createdAt)}
             </p>
           </Card>
         ))}

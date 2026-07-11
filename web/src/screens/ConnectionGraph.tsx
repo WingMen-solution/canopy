@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type UserLite } from "../api";
 import { EmptyState } from "../components";
 
@@ -81,12 +81,37 @@ function layout(data: GraphData): Map<string, { x: number; y: number }> {
 
 export function ConnectionGraph({ onSelect }: { onSelect: (user: UserLite) => void }) {
   const [data, setData] = useState<GraphData | null>(null);
+  const [dragOverride, setDragOverride] = useState<Map<string, { x: number; y: number }>>(new Map());
+  const dragState = useRef<{ id: string; moved: boolean } | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
     api<GraphData>("/connections/graph").then(setData).catch(() => setData({ nodes: [], links: [] }));
   }, []);
 
-  const positions = useMemo(() => (data ? layout(data) : null), [data]);
+  const basePositions = useMemo(() => (data ? layout(data) : null), [data]);
+  const positions = useMemo(() => {
+    if (!basePositions) return null;
+    const merged = new Map(basePositions);
+    for (const [id, p] of dragOverride) merged.set(id, p);
+    return merged;
+  }, [basePositions, dragOverride]);
+
+  function svgPoint(e: React.PointerEvent): { x: number; y: number } {
+    const rect = svgRef.current!.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * SIZE,
+      y: ((e.clientY - rect.top) / rect.height) * SIZE,
+    };
+  }
+
+  function onPointerMove(e: React.PointerEvent) {
+    if (!dragState.current) return;
+    const { id } = dragState.current;
+    dragState.current.moved = true;
+    const p = svgPoint(e);
+    setDragOverride((prev) => new Map(prev).set(id, p));
+  }
 
   if (!data || !positions) return <EmptyState>Mapping your network…</EmptyState>;
   if (data.nodes.length <= 1) {
@@ -106,7 +131,14 @@ export function ConnectionGraph({ onSelect }: { onSelect: (user: UserLite) => vo
         ))}
       </div>
 
-      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full rounded-2xl border border-slate-700/60 bg-slate-800/40">
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${SIZE} ${SIZE}`}
+        className="w-full touch-none rounded-2xl border border-slate-700/60 bg-slate-800/40"
+        onPointerMove={onPointerMove}
+        onPointerUp={() => (dragState.current = null)}
+        onPointerLeave={() => (dragState.current = null)}
+      >
         {data.links.map((link, i) => {
           const a = positions.get(link.source), b = positions.get(link.target);
           if (!a || !b) return null;
@@ -122,7 +154,14 @@ export function ConnectionGraph({ onSelect }: { onSelect: (user: UserLite) => vo
               key={node.id}
               transform={`translate(${p.x},${p.y})`}
               className={isMe ? undefined : "cursor-pointer"}
-              onClick={() => !isMe && onSelect({ id: node.id, name: node.name, avatarUrl: null })}
+              onPointerDown={() => {
+                dragState.current = { id: node.id, moved: false };
+              }}
+              onPointerUp={() => {
+                const wasDrag = dragState.current?.moved;
+                dragState.current = null;
+                if (!wasDrag && !isMe) onSelect({ id: node.id, name: node.name, avatarUrl: null });
+              }}
             >
               {/* oversized invisible hit target for touch */}
               <circle r="20" fill="transparent" />

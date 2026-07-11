@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type SwitchReq } from "../api";
 import { useAuth } from "../auth";
-import { Button, Card, EmptyState, ErrorMsg, ScreenTitle } from "../components";
+import { Button, Card, EmptyState, ErrorMsg, ScreenTitle, timeAgo } from "../components";
 
 interface HistoryEvent {
   id: string;
@@ -131,7 +131,7 @@ export function SwitchesScreen() {
                   {e.newParentName ? ` to ${e.newParentName}` : ""}
                 </p>
                 <p className="text-xs text-slate-500">
-                  by {e.actorName} · {new Date(e.createdAt).toLocaleString()}
+                  by {e.actorName} · {timeAgo(e.createdAt)}
                 </p>
               </Card>
             ))}

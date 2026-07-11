@@ -4,6 +4,8 @@ import { useAuth } from "../auth";
 import { Avatar, Card, EmptyState, PointsBadge, ScreenTitle } from "../components";
 
 function Branch({ node, depth }: { node: TreeNode; depth: number }) {
+  const [open, setOpen] = useState(true);
+  const hasKids = node.children.length > 0;
   return (
     <div className={depth > 0 ? "ml-5 border-l border-slate-700 pl-4" : ""}>
       <div className="flex items-center gap-3 py-2">
@@ -12,15 +14,23 @@ function Branch({ node, depth }: { node: TreeNode; depth: number }) {
           <p className="truncate text-sm font-semibold">{node.name}</p>
           <p className="text-xs text-slate-500">
             {depth === 1 ? "direct child" : `level ${depth}`}
+            {hasKids && ` · ${node.children.length} below`}
           </p>
         </div>
         <span className="text-xs font-semibold text-amber-300">
           +{node.pointsFlowedToMe.toLocaleString()} to you
         </span>
+        {hasKids && (
+          <button
+            className="px-1 text-slate-500 transition-transform active:scale-90"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? "▾" : "▸"}
+          </button>
+        )}
       </div>
-      {node.children.map((child) => (
-        <Branch key={child.id} node={child} depth={depth + 1} />
-      ))}
+      {open &&
+        node.children.map((child) => <Branch key={child.id} node={child} depth={depth + 1} />)}
     </div>
   );
 }
