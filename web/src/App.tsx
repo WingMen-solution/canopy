@@ -1,4 +1,4 @@
-import { BrowserRouter, NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import { AuthScreen } from "./screens/AuthScreen";
 import { FeedScreen } from "./screens/FeedScreen";
@@ -19,6 +19,9 @@ const NAV = [
 
 function Shell() {
   const { me, loading } = useAuth();
+  const { pathname } = useLocation();
+  // Switches and Ledger are Profile sub-pages; keep the Profile tab lit there.
+  const profileSection = ["/profile", "/switches", "/ledger"].includes(pathname);
 
   if (loading) {
     return <div className="flex min-h-dvh items-center justify-center text-slate-400">Loading…</div>;
@@ -48,7 +51,9 @@ function Shell() {
               to={item.to}
               className={({ isActive }) =>
                 `flex flex-col items-center gap-0.5 px-3 py-2 text-[11px] ${
-                  isActive ? "text-emerald-400" : "text-slate-400"
+                  isActive || (item.to === "/profile" && profileSection)
+                    ? "text-emerald-400"
+                    : "text-slate-400"
                 }`
               }
             >
@@ -59,29 +64,6 @@ function Shell() {
         </div>
       </nav>
 
-      {/* Secondary screens reachable from profile/nav links */}
-      <div className="fixed right-3 top-3 flex gap-2">
-        <NavLink
-          to="/switches"
-          className={({ isActive }) =>
-            `rounded-full px-3 py-1.5 text-xs font-semibold ${
-              isActive ? "bg-emerald-500 text-slate-950" : "bg-slate-800 text-slate-300"
-            }`
-          }
-        >
-          ⇄ Switches
-        </NavLink>
-        <NavLink
-          to="/ledger"
-          className={({ isActive }) =>
-            `rounded-full px-3 py-1.5 text-xs font-semibold ${
-              isActive ? "bg-emerald-500 text-slate-950" : "bg-slate-800 text-slate-300"
-            }`
-          }
-        >
-          ✦ Ledger
-        </NavLink>
-      </div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api, type UserLite } from "../api";
 import { useAuth } from "../auth";
 import { Avatar, Button, Card, ErrorMsg, PointsBadge, ScreenTitle } from "../components";
@@ -76,6 +77,17 @@ export function ProfileScreen() {
             </p>
           )}
         </div>
+      </Card>
+
+      <Card className="mb-4 divide-y divide-slate-700/60 p-0">
+        <Link to="/ledger" className="flex items-center justify-between px-4 py-3 text-sm font-semibold hover:bg-slate-700/40">
+          <span>✦ Points ledger</span>
+          <span className="text-slate-500">›</span>
+        </Link>
+        <Link to="/switches" className="flex items-center justify-between px-4 py-3 text-sm font-semibold hover:bg-slate-700/40">
+          <span>⇄ Switch requests</span>
+          <span className="text-slate-500">›</span>
+        </Link>
       </Card>
 
       <Card className="mb-4">

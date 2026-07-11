@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, type LedgerTx } from "../api";
 import { useAuth } from "../auth";
 import { Card, EmptyState, PointsBadge } from "../components";
@@ -24,6 +25,9 @@ export function LedgerScreen() {
 
   return (
     <div>
+      <Link to="/profile" className="mb-2 inline-block text-sm text-slate-400 hover:text-slate-200">
+        ‹ Profile
+      </Link>
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-xl font-bold">Points Ledger</h1>
         {me && <PointsBadge points={me.pointsBalance} />}

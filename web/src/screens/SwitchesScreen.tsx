@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, type SwitchReq } from "../api";
 import { useAuth } from "../auth";
 import { Button, Card, EmptyState, ErrorMsg, ScreenTitle } from "../components";
@@ -52,6 +53,9 @@ export function SwitchesScreen() {
 
   return (
     <div>
+      <Link to="/profile" className="mb-2 inline-block text-sm text-slate-400 hover:text-slate-200">
+        ‹ Profile
+      </Link>
       <ScreenTitle>Switch Requests</ScreenTitle>
       <div className="mb-4 flex gap-2">
         {(["requests", "history"] as const).map((t) => (
