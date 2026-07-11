@@ -27,6 +27,52 @@ connectionsRouter.get("/", async (req, res) => {
   );
 });
 
+/**
+ * Local connection graph for the node-link view: BFS from me over accepted
+ * connections up to `MAX_GRAPH_DEPTH`, plus every edge between included users.
+ */
+connectionsRouter.get("/graph", async (req, res) => {
+  const { userId } = req as AuthedRequest;
+  const MAX_GRAPH_DEPTH = 3;
+  const MAX_GRAPH_NODES = 60;
+
+  const edges = await prisma.connection.findMany({
+    where: { status: "accepted" },
+    select: { userAId: true, userBId: true },
+  });
+  const adjacency = new Map<string, string[]>();
+  for (const { userAId, userBId } of edges) {
+    (adjacency.get(userAId) ?? adjacency.set(userAId, []).get(userAId)!).push(userBId);
+    (adjacency.get(userBId) ?? adjacency.set(userBId, []).get(userBId)!).push(userAId);
+  }
+
+  const degreeOf = new Map<string, number>([[userId, 0]]);
+  let frontier = [userId];
+  for (let depth = 1; depth <= MAX_GRAPH_DEPTH && degreeOf.size < MAX_GRAPH_NODES; depth++) {
+    const next: string[] = [];
+    for (const node of frontier) {
+      for (const neighbor of adjacency.get(node) ?? []) {
+        if (!degreeOf.has(neighbor) && degreeOf.size < MAX_GRAPH_NODES) {
+          degreeOf.set(neighbor, depth);
+          next.push(neighbor);
+        }
+      }
+    }
+    frontier = next;
+  }
+
+  const users = await prisma.user.findMany({
+    where: { id: { in: [...degreeOf.keys()] } },
+    select: { id: true, name: true },
+  });
+  res.json({
+    nodes: users.map((u) => ({ ...u, degree: degreeOf.get(u.id)! })),
+    links: edges
+      .filter((e) => degreeOf.has(e.userAId) && degreeOf.has(e.userBId))
+      .map((e) => ({ source: e.userAId, target: e.userBId })),
+  });
+});
+
 /** Send a connection request. */
 connectionsRouter.post("/request", async (req, res) => {
   const { userId } = req as AuthedRequest;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type UserLite } from "../api";
 import { Avatar, Button, Card, EmptyState, ErrorMsg, ScreenTitle } from "../components";
+import { ConnectionGraph } from "./ConnectionGraph";
 
 interface UserDetail extends UserLite {
   degreeLabel: string;
@@ -21,6 +22,7 @@ export function NetworkScreen() {
   const [selected, setSelected] = useState<UserDetail | null>(null);
   const [connections, setConnections] = useState<ConnectionRow[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<"list" | "graph">("list");
 
   const loadConnections = () => api<ConnectionRow[]>("/connections").then(setConnections).catch(() => {});
   useEffect(() => {
@@ -60,6 +62,20 @@ export function NetworkScreen() {
     <div>
       <ScreenTitle>Network</ScreenTitle>
 
+      <div className="mb-3 flex gap-2">
+        {(["list", "graph"] as const).map((v) => (
+          <button
+            key={v}
+            className={`rounded-full px-4 py-1.5 text-sm font-semibold capitalize ${
+              view === v ? "bg-emerald-500 text-slate-950" : "bg-slate-800 text-slate-300"
+            }`}
+            onClick={() => setView(v)}
+          >
+            {v === "list" ? "List" : "Graph"}
+          </button>
+        ))}
+      </div>
+
       <input
         className="mb-3 w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
         placeholder="Search people…"
@@ -75,7 +91,9 @@ export function NetworkScreen() {
             <div className="flex-1">
               <p className="font-semibold">{selected.name}</p>
               <p className="text-xs text-emerald-400">
-                {selected.degreeLabel === "0" ? "That's you" : `${selected.degreeLabel} degree connection`}
+                {selected.degreeLabel === "0"
+                  ? "That's you"
+                  : `${{ "1": "1st", "2": "2nd", "3": "3rd" }[selected.degreeLabel] ?? selected.degreeLabel} degree connection`}
               </p>
             </div>
             {selected.connectionStatus === null && (
@@ -107,7 +125,9 @@ export function NetworkScreen() {
         </Card>
       )}
 
-      {pendingIncoming.length > 0 && (
+      {view === "graph" && <ConnectionGraph onSelect={open} />}
+
+      {view === "list" && pendingIncoming.length > 0 && (
         <>
           <h2 className="mb-2 text-sm font-semibold text-slate-300">Incoming requests</h2>
           <div className="mb-4 space-y-2">
@@ -125,16 +145,20 @@ export function NetworkScreen() {
         </>
       )}
 
-      <h2 className="mb-2 text-sm font-semibold text-slate-300">Your connections ({accepted.length})</h2>
-      {accepted.length === 0 && <EmptyState>No connections yet — search for people above.</EmptyState>}
-      <div className="space-y-2">
-        {accepted.map((row) => (
-          <Card key={row.id} className="flex items-center gap-3 py-3">
-            <Avatar user={row.other} size={36} />
-            <p className="text-sm font-semibold">{row.other.name}</p>
-          </Card>
-        ))}
-      </div>
+      {view === "list" && (
+        <>
+          <h2 className="mb-2 text-sm font-semibold text-slate-300">Your connections ({accepted.length})</h2>
+          {accepted.length === 0 && <EmptyState>No connections yet — search for people above.</EmptyState>}
+          <div className="space-y-2">
+            {accepted.map((row) => (
+              <Card key={row.id} className="flex items-center gap-3 py-3">
+                <Avatar user={row.other} size={36} />
+                <p className="text-sm font-semibold">{row.other.name}</p>
+              </Card>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
