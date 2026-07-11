@@ -5,6 +5,8 @@
 
 generator client {
   provider = "prisma-client-js"
+  // native = local dev; rhel = AWS Lambda, where Vercel functions run
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {

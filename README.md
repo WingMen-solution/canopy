@@ -41,6 +41,32 @@ double-spend races, stock limits):
 npm test
 ```
 
+## Deploying to Vercel
+
+The repo is Vercel-ready: the PWA deploys as static files and the whole
+Express API runs as one serverless function.
+
+- `server/src/app.ts` — the Express app (shared)
+- `server/src/index.ts` — local entrypoint (`listen` + hourly sweep timer)
+- `api/index.ts` — Vercel entrypoint; `vercel.json` rewrites `/api/*` to it
+- `api/cron/sweep.ts` — stale-switch sweep, run by Vercel Cron (daily 03:00 UTC)
+
+Steps:
+
+1. Create a free MongoDB Atlas cluster (M0) — Vercel doesn't host databases,
+   and Atlas is a replica set out of the box, which the transactions require.
+2. Import the repo at vercel.com (or `npx vercel`). Build settings come from
+   `vercel.json`; no framework preset needed.
+3. Set project env vars: `DATABASE_URL` (Atlas connection string with a db
+   name, e.g. `...mongodb.net/netnode?retryWrites=true&w=majority`),
+   `JWT_SECRET` (long random string), and optionally `CRON_SECRET` to lock the
+   cron endpoint.
+4. Seed once against Atlas:
+   `cd server && DATABASE_URL="<atlas-url>" npx prisma db push && DATABASE_URL="<atlas-url>" npm run db:seed`
+
+Local development is unchanged (local MongoDB, `npm run dev:server` +
+`npm run dev:web`) — the Vercel files are thin adapters around the same app.
+
 ## Where the important logic lives
 
 | Concern | File |
