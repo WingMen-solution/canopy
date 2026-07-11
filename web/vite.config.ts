@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       devOptions: { enabled: true },
       manifest: {
-        name: "NetNode",
-        short_name: "NetNode",
+        name: "Canopy",
+        short_name: "Canopy",
         description: "Connection network with a points reward tree",
         theme_color: "#0f172a",
         background_color: "#0f172a",

@@ -15,4 +15,4 @@ setInterval(() => {
 }, 60 * 60 * 1000);
 
 const port = Number(process.env.PORT ?? 3001);
-app.listen(port, () => console.log(`NetNode API listening on :${port}`));
+app.listen(port, () => console.log(`Canopy API listening on :${port}`));

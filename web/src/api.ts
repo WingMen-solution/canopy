@@ -1,4 +1,4 @@
-const TOKEN_KEY = "netnode_token";
+const TOKEN_KEY = "canopy_token";
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);

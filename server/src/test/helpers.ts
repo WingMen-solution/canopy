@@ -3,12 +3,12 @@ import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
 import { MongoClient } from "mongodb";
 
-const TEST_DB_NAME = "netnode_test";
+const TEST_DB_NAME = "canopy_test";
 const TEST_DB_URL = `mongodb://127.0.0.1:27017/${TEST_DB_NAME}?replicaSet=rs0&directConnection=true`;
 
 /**
- * Fresh PrismaClient on a dedicated, throwaway test database. netnode_test
- * belongs to the test suite alone (never the dev db "netnode"), so we reset
+ * Fresh PrismaClient on a dedicated, throwaway test database. canopy_test
+ * belongs to the test suite alone (never the dev db "canopy"), so we reset
  * by dropping it and pushing the schema (unique indexes) onto the clean db.
  * Requires the local replica set to be running (npm run db:start).
  */

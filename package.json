@@ -1,5 +1,5 @@
 {
-  "name": "netnode",
+  "name": "canopy",
   "private": true,
   "workspaces": [
     "server",

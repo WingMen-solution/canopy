@@ -34,8 +34,8 @@ export function AuthScreen() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10">
       <div className="mb-8 text-center">
-        <div className="mb-2 text-4xl">🌐</div>
-        <h1 className="text-2xl font-bold">NetNode</h1>
+        <div className="mb-2 text-4xl">🌳</div>
+        <h1 className="text-2xl font-bold">Canopy</h1>
         <p className="mt-1 text-sm text-slate-400">Grow your network. Earn together.</p>
       </div>
 

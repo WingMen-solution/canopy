@@ -1,4 +1,4 @@
-# NetNode — Connection Network + Points Rewards PWA
+# Canopy — Connection Network + Points Rewards PWA
 
 A mobile-first, installable PWA combining a LinkedIn-style **connection graph**
 (degree-of-separation lookup) with a strict one-parent-per-user **reward tree**
@@ -58,7 +58,7 @@ Steps:
 2. Import the repo at vercel.com (or `npx vercel`). Build settings come from
    `vercel.json`; no framework preset needed.
 3. Set project env vars: `DATABASE_URL` (Atlas connection string with a db
-   name, e.g. `...mongodb.net/netnode?retryWrites=true&w=majority`),
+   name, e.g. `...mongodb.net/canopy?retryWrites=true&w=majority`),
    `JWT_SECRET` (long random string), and optionally `CRON_SECRET` to lock the
    cron endpoint.
 4. Seed once against Atlas:

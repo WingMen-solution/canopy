@@ -1,4 +1,4 @@
-// NetNode data model on MongoDB. Runs against the project-local single-node
+// Canopy data model on MongoDB. Runs against the project-local single-node
 // replica set (npm run db:start) — a replica set is required because the
 // points ledger and switch state machine use multi-document transactions.
 // IDs are cuid strings stored in _id (keeps service code storage-agnostic).
