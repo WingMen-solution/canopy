@@ -9,7 +9,9 @@ usersRouter.use(requireAuth);
 
 usersRouter.get("/me", async (req, res) => {
   const { userId } = req as AuthedRequest;
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  // Token can outlive the account (e.g. DB reset) — treat as logged out.
+  if (!user) return res.status(401).json({ error: "Account not found" });
   const rel = await prisma.parentRelationship.findUnique({
     where: { childId: userId },
     include: { parent: { select: { id: true, name: true, avatarUrl: true } } },

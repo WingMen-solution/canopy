@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "mongo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "db:start", "--workspace=server"],
+      "port": 27017
+    },
+    {
       "name": "api",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--workspace=server"],

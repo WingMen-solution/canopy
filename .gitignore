@@ -7,3 +7,4 @@ server/prisma/dev.db-journal
 server/prisma/test.db
 .DS_Store
 dev-dist/
+.mongo/

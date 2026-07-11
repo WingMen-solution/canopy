@@ -1,18 +1,19 @@
-// NetNode data model. Provider is sqlite for local dev (no Postgres on this
-// machine); switch to "postgresql" + a DATABASE_URL and re-run migrations for
-// production — no model changes needed.
+// NetNode data model on MongoDB. Runs against the project-local single-node
+// replica set (npm run db:start) — a replica set is required because the
+// points ledger and switch state machine use multi-document transactions.
+// IDs are cuid strings stored in _id (keeps service code storage-agnostic).
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "mongodb"
   url      = env("DATABASE_URL")
 }
 
 model User {
-  id            String   @id @default(cuid())
+  id            String   @id @default(cuid()) @map("_id")
   name          String
   email         String   @unique
   passwordHash  String
@@ -22,15 +23,15 @@ model User {
   createdAt     DateTime @default(now())
 
   // Reward tree
-  parentRel   ParentRelationship?  @relation("child")
-  childRels   ParentRelationship[] @relation("parent")
+  parentRel ParentRelationship?  @relation("child")
+  childRels ParentRelationship[] @relation("parent")
 
-  connectionsA  Connection[] @relation("userA")
-  connectionsB  Connection[] @relation("userB")
-  transactions  PointTransaction[] @relation("earner")
-  triggeredTx   PointTransaction[] @relation("source")
-  redemptions   Redemption[]
-  posts         Post[]
+  connectionsA Connection[]       @relation("userA")
+  connectionsB Connection[]       @relation("userB")
+  transactions PointTransaction[] @relation("earner")
+  triggeredTx  PointTransaction[] @relation("source")
+  redemptions  Redemption[]
+  posts        Post[]
 
   switchAsChild     SwitchRequest[] @relation("switchChild")
   switchAsOldParent SwitchRequest[] @relation("switchOldParent")
@@ -38,7 +39,7 @@ model User {
 }
 
 model Connection {
-  id        String   @id @default(cuid())
+  id        String   @id @default(cuid()) @map("_id")
   userAId   String // requester
   userBId   String // recipient
   status    String   @default("pending") // pending | accepted | blocked
@@ -52,7 +53,7 @@ model Connection {
 }
 
 model ParentRelationship {
-  id            String   @id @default(cuid())
+  id            String   @id @default(cuid()) @map("_id")
   childId       String   @unique
   parentId      String? // null = root (organic signup)
   establishedAt DateTime @default(now())
@@ -64,7 +65,7 @@ model ParentRelationship {
 }
 
 model ParentHistory {
-  id          String   @id @default(cuid())
+  id          String   @id @default(cuid()) @map("_id")
   childId     String
   oldParentId String?
   newParentId String?
@@ -76,7 +77,7 @@ model ParentHistory {
 }
 
 model SwitchRequest {
-  id              String    @id @default(cuid())
+  id              String    @id @default(cuid()) @map("_id")
   childId         String
   currentParentId String? // null when child is currently a root
   newParentId     String
@@ -96,7 +97,7 @@ model SwitchRequest {
 }
 
 model PointAction {
-  id         String  @id @default(cuid())
+  id         String  @id @default(cuid()) @map("_id")
   actionKey  String  @unique // e.g. content_created, engagement_threshold, invite_signup, streak
   label      String
   pointValue Int
@@ -106,7 +107,7 @@ model PointAction {
 }
 
 model PointTransaction {
-  id              String   @id @default(cuid())
+  id              String   @id @default(cuid()) @map("_id")
   userId          String // who earned (or spent, negative) the points
   actionId        String?
   pointsEarned    Int // negative for redemptions
@@ -124,7 +125,7 @@ model PointTransaction {
 }
 
 model StoreItem {
-  id          String  @id @default(cuid())
+  id          String  @id @default(cuid()) @map("_id")
   name        String
   description String
   pointCost   Int
@@ -136,7 +137,7 @@ model StoreItem {
 }
 
 model Redemption {
-  id          String   @id @default(cuid())
+  id          String   @id @default(cuid()) @map("_id")
   userId      String
   storeItemId String
   pointsSpent Int
@@ -150,7 +151,7 @@ model Redemption {
 }
 
 model Post {
-  id        String   @id @default(cuid())
+  id        String   @id @default(cuid()) @map("_id")
   authorId  String
   body      String
   likes     Int      @default(0)

@@ -9,6 +9,12 @@ import { pointsRouter } from "./routes/points.js";
 import { storeRouter } from "./routes/store.js";
 import { sweepStaleRequests } from "./services/switchService.js";
 
+// Express 4 doesn't route async rejections to error middleware; keep one
+// escaped rejection from killing the API.
+process.on("unhandledRejection", (err) => {
+  console.error("Unhandled rejection:", err);
+});
+
 const app = express();
 app.use(cors());
 app.use(express.json());

@@ -1,26 +1,29 @@
 import { execSync } from "node:child_process";
-import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
+import { MongoClient } from "mongodb";
 
-const TEST_DB_URL = "file:./test.db";
+const TEST_DB_NAME = "netnode_test";
+const TEST_DB_URL = `mongodb://127.0.0.1:27017/${TEST_DB_NAME}?replicaSet=rs0&directConnection=true`;
 
 /**
- * Fresh PrismaClient on a dedicated, throwaway test database. The test.db
- * file belongs to the test suite alone (gitignored, never the dev db), so we
- * reset by deleting it and pushing the schema onto a clean file.
+ * Fresh PrismaClient on a dedicated, throwaway test database. netnode_test
+ * belongs to the test suite alone (never the dev db "netnode"), so we reset
+ * by dropping it and pushing the schema (unique indexes) onto the clean db.
+ * Requires the local replica set to be running (npm run db:start).
  */
-export function createTestDb(): PrismaClient {
-  const serverDir = fileURLToPath(new URL("../..", import.meta.url));
-  for (const suffix of ["", "-journal"]) {
-    rmSync(`${serverDir}prisma/test.db${suffix}`, { force: true });
-  }
+export async function createTestDb(): Promise<PrismaClient> {
+  const raw = new MongoClient("mongodb://127.0.0.1:27017", { directConnection: true });
+  await raw.connect();
+  await raw.db(TEST_DB_NAME).dropDatabase();
+  await raw.close();
+
   execSync("npx prisma db push --skip-generate", {
-    cwd: serverDir,
+    cwd: fileURLToPath(new URL("../..", import.meta.url)),
     env: { ...process.env, DATABASE_URL: TEST_DB_URL },
     stdio: "pipe",
   });
-  return new PrismaClient({ datasources: { db: { url: TEST_DB_URL } } });
+  return new PrismaClient({ datasourceUrl: TEST_DB_URL });
 }
 
 let userSeq = 0;

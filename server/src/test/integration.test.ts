@@ -12,8 +12,8 @@ import {
 
 let db: PrismaClient;
 
-beforeAll(() => {
-  db = createTestDb();
+beforeAll(async () => {
+  db = await createTestDb();
 });
 
 afterAll(async () => {

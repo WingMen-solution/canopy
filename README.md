@@ -8,19 +8,30 @@ currency — no cash value. Full product spec: [network-app-spec.md](network-app
 ## Stack
 
 - **web/** — React 19 + Vite + TypeScript + Tailwind v4, `vite-plugin-pwa` (manifest + service worker)
-- **server/** — Express + TypeScript, Prisma ORM, JWT auth
-- **DB** — SQLite for local dev (no Postgres on this machine). To move to
-  PostgreSQL: change `provider` in `server/prisma/schema.prisma` to
-  `postgresql`, set `DATABASE_URL`, delete `server/prisma/migrations/`, and run
-  `npx prisma migrate dev`. No model changes needed.
+- **server/** — Express + TypeScript, Prisma ORM (mongodb connector), JWT auth
+- **DB** — MongoDB 8.0, vendored into the gitignored `.mongo/` directory and run
+  as a **single-node replica set** (`rs0`) — required because the points ledger
+  and switch state machine use multi-document transactions.
+  `server/scripts/mongo.ts` starts mongod and auto-initiates the replica set.
+  IDs are cuid strings in `_id`, so the schema stays storage-agnostic.
 
 ## Run it
 
+First time only — fetch the MongoDB binary (no system install needed):
+
+```bash
+mkdir -p .mongo && curl -fsSL https://fastdl.mongodb.org/osx/mongodb-macos-arm64-8.0.12.tgz \
+  | tar xz -C .mongo && mv .mongo/mongodb-macos-* .mongo/dist
+```
+
+Then:
+
 ```bash
 npm install
-cd server && npx prisma migrate dev && npm run db:seed && cd ..
-npm run dev:server   # API on :3001
-npm run dev:web      # PWA on :5173 (proxies /api)
+npm run db:start --workspace=server              # MongoDB replica set on :27017
+cd server && npm run db:push && npm run db:seed && cd ..
+npm run dev:server                               # API on :3001
+npm run dev:web                                  # PWA on :5173 (proxies /api)
 ```
 
 Tests (28: decay math, cycle detection, switch handshake, forward-only points,
@@ -56,6 +67,8 @@ Key invariants:
 ## Open items (spec §7 — need product decisions)
 
 - Real point values per action (placeholders live in the seed)
+- Production MongoDB: point `DATABASE_URL` at a managed replica set (e.g. Atlas)
+  — transactions require one; a standalone mongod will not work
 - Auto-approve release after 14 days is ON (`SWITCH_AUTO_RELEASE_ENABLED`) — confirm
 - Limited-stock items show "sold out" (no waitlist)
 - Admin/moderation tooling deferred (point values are DB rows, editable via SQL for now)
